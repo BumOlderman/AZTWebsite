@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AZT Planner — Messages</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="data/site-config.js"></script>
+  <script src="js/backend.js"></script>
+  <script src="js/auth.js"></script>
+</head>
+<body>
+<div class="feed-page">
+  <header class="site-header">
+    <div class="brand"><span class="dot"></span>Arizona Trail Planner</div>
+    <nav>
+      <a href="index.html">Itinerary</a>
+      <a href="map.html">Map</a>
+      <a href="feed.html">Feed</a>
+      <a href="donate.html">Donate</a>
+      <a href="messages.html" class="active">Messages</a>
+    </nav>
+  </header>
+
+  <main class="feed-area" data-sky>
+    <div class="feed-column" id="msgRoot"></div>
+  </main>
+</div>
+
+<!-- The map's data is read here (contact email; check-ins, which open sealed messages) but never saved from this page -->
+<!-- The page's scripts, in order. AZT.boot (js/backend.js) loads them once the published data is in;
+     a data/*-data.js file is skipped when the server has that page. -->
+<script>
+  window.AZT_MAP_READONLY = true;   // the map's data is read on this page, never saved from it
+  AZT.boot([
+    'js/topo.js',
+    'data/azt-trail.js',
+    'data/map-data.js',
+    'data/feed-data.js',
+    'js/map-store.js',
+    'js/route.js',
+    'js/inbox-store.js',
+    'js/messages.js'
+  ]);
+</script>
+</body>
+</html>

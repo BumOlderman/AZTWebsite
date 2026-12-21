@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AZT Planner — Map</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="data/site-config.js"></script>
+  <script src="js/backend.js"></script>
+  <script src="js/auth.js"></script>
+</head>
+<body>
+<div class="map-page">
+  <header class="site-header">
+    <div class="brand"><span class="dot"></span>Arizona Trail Planner</div>
+    <nav>
+      <a href="index.html">Itinerary</a>
+      <a href="map.html" class="active">Map</a>
+      <a href="feed.html">Feed</a>
+      <a href="donate.html">Donate</a>
+      <a href="messages.html">Messages</a>
+    </nav>
+  </header>
+
+  <div class="map-body">
+    <aside class="map-sidebar">
+      <div class="tabs" role="tablist">
+        <button role="tab" data-tab="plan" class="on"><span class="ti" aria-hidden="true">🗓️</span>Day plan</button>
+        <button role="tab" data-tab="progress"><span class="ti" aria-hidden="true">🧭</span>Progress</button>
+        <button role="tab" data-tab="resupply"><span class="ti" aria-hidden="true">🛒</span>Resupply</button>
+        <button role="tab" data-tab="passages"><span class="ti" aria-hidden="true">🥾</span>Passages</button>
+        <button role="tab" data-tab="saves" class="edit-only" title="Saved layouts: keep a copy of the whole map and open it again later"><span class="ti" aria-hidden="true">💾</span>Saved</button>
+        <button class="sheet-toggle" id="sheetToggle" title="Hide or show this panel" aria-label="Hide or show this panel" aria-expanded="true">▾</button>
+      </div>
+
+      <!-- ===== Day plan calculator ===== -->
+      <section class="tab-panel" data-panel="plan">
+        <div class="calc edit-only">
+          <div class="field-row">
+            <div class="seg" id="dirSeg" role="radiogroup" aria-label="Direction">
+              <button data-dir="nobo" title="Northbound: Mexico to Utah">NOBO</button>
+              <button data-dir="sobo" title="Southbound: Utah to Mexico">SOBO</button>
+            </div>
+            <label class="field grow">Start date<input type="date" id="calcStart"></label>
+          </div>
+
+          <div class="field-row solve-row">
+            <span class="muted">Through Flagstaff</span>
+            <div class="seg" id="routeSeg" role="radiogroup" aria-label="Route through Flagstaff">
+              <button data-route="main" title="Main route: Passage 32, Elden Mountain, around the east side of town">Elden Mtn (main)</button>
+              <button data-route="33" title="Alternate: Passage 33, the Flagstaff urban route through town. About 15 miles shorter.">Urban route</button>
+            </div>
+          </div>
+
+          <div class="field-row solve-row">
+            <span class="muted">Solve for</span>
+            <label><input type="radio" name="solveFor" value="days"> Total days</label>
+            <label><input type="radio" name="solveFor" value="miles"> Daily miles</label>
+          </div>
+
+          <div class="field-row">
+            <label class="field">Avg miles / day<input type="number" id="calcAvg" min="1" max="60" step="0.5"></label>
+            <label class="field">Total days<input type="number" id="calcDays" min="1" max="400" step="1"></label>
+            <label class="field">Zero days<input type="number" id="calcRest" min="0" max="200" step="1"></label>
+          </div>
+
+          <p class="calc-result" id="calcResult"></p>
+          <div class="field-row">
+            <button class="btn primary grow" id="calcGo">Chart days on map</button>
+            <button class="btn" id="calcClear" title="Remove the daily plan from the map">Clear</button>
+          </div>
+        </div>
+
+        <div class="plan-summary" id="planSummary"></div>
+        <div class="send-row edit-only" id="sendRow" hidden>
+          <button class="btn" id="sendItin" title="Open the Itinerary with these days filled in (Ctrl+Z there undoes it)">Send to itinerary →</button>
+          <span class="muted">Opens the Itinerary with these days filled in</span>
+        </div>
+        <ul class="day-list" id="dayList"></ul>
+        <p class="hint edit-only" id="planHint">Drag a numbered camp marker along the trail to change where that day ends. Click a camp for zero days, splitting and notes.</p>
+      </section>
+
+      <!-- ===== Progress ===== -->
+      <section class="tab-panel" data-panel="progress" hidden>
+        <div class="calc">
+          <div class="progress-status" id="progStatus"></div>
+          <div class="progress-bar" id="progBar" aria-hidden="true"><div class="fill"></div><div class="tick" title="Tonight's planned camp"></div></div>
+          <div class="prog-controls edit-only">
+            <button class="btn primary" id="checkIn">📍 Check in with GPS</button>
+            <div class="field-row">
+              <label class="field">Or enter trail mile (from Mexico)<input type="number" id="progMile" min="0" step="0.1" placeholder="e.g. 152.4"></label>
+              <button class="btn" id="progSetMile">Set</button>
+              <button class="btn" id="progPick" title="Click your spot on the map">Pick on map</button>
+            </div>
+            <label class="check-row"><input type="checkbox" id="progLive"> Live tracking: follow my GPS while this page is open</label>
+            <p class="calc-result" id="progMsg"></p>
+          </div>
+        </div>
+        <div class="list-head"><span>Check-in history</span><button class="btn edit-only" id="progClear">Clear</button></div>
+        <ul class="day-list checkin-list" id="checkinList"></ul>
+      </section>
+
+      <!-- ===== Resupply ===== -->
+      <section class="tab-panel" data-panel="resupply" hidden>
+        <div class="pins-head edit-only">
+          <button class="btn primary grow" id="addStop">+ Add stop</button>
+        </div>
+        <p class="hint edit-only" id="stopHint"></p>
+        <div class="plan-summary" id="resupplySummary"></div>
+        <ul class="pin-list resupply-list" id="resupplyList"></ul>
+        <p class="hint" id="resupplySource"></p>
+      </section>
+
+      <!-- ===== Passages ===== -->
+      <section class="tab-panel" data-panel="passages" hidden>
+        <div class="side-head">
+          <h2>Arizona National Scenic Trail</h2>
+          <p id="trailStats">Loading trail…</p>
+          <input type="search" id="passageFilter" placeholder="Filter passages…" aria-label="Filter passages">
+        </div>
+        <ul class="passage-list" id="passageList"></ul>
+      </section>
+
+      <!-- ===== Saved layouts (Cameron's zone; js/map-saves.js) ===== -->
+      <section class="tab-panel edit-only" data-panel="saves" hidden>
+        <div class="calc">
+          <form id="savesForm" class="field-row">
+            <label class="field grow">Save the map as it is now<input type="text" id="savesName" maxlength="80" placeholder="Name, e.g. 50-day plan with Flagstaff zero"></label>
+            <button class="btn primary" type="submit">Save</button>
+          </form>
+          <p class="muted small" id="savesMsg">A saved layout keeps the day plan, camps, zero days, pins, every resupply marker’s position, check-ins and the map view. It stays exactly as saved until you delete it.</p>
+        </div>
+        <ul class="pin-list saves-list" id="savesList"></ul>
+        <div class="calc">
+          <button class="btn" type="button" id="savesOpenFile">Open from a file…</button>
+          <input type="file" id="savesFile" accept=".json,application/json" hidden>
+          <p class="muted small">Saved layouts are kept in this browser. Use <b>File</b> to download one: that copy survives clearing the browser’s data and can be opened on another computer.</p>
+        </div>
+      </section>
+    </aside>
+    <div id="map"></div>
+
+    <!-- ===== Pins: a box on the map that opens and closes. js/pins.js moves it into the map's top-right corner. ===== -->
+    <div class="pins-box" id="pinsBox" hidden>
+      <button type="button" class="pins-box-head" id="pinsToggle" aria-expanded="false" aria-controls="pinsBody" title="Show or hide the pins">
+        <span aria-hidden="true">📍</span><span class="pins-box-title" id="pinsTitle">Pins &amp; paths</span><span class="pins-box-caret" aria-hidden="true">▸</span>
+      </button>
+      <div class="pins-box-body" id="pinsBody" hidden>
+        <div class="pins-head">
+          <button class="btn primary grow edit-only" id="addPin">+ Add pin</button>
+          <button class="btn primary grow edit-only" id="drawPath" title="Draw a line on the map by clicking its points. Click a pin or the trail to connect the path to it.">+ Draw path</button>
+          <button class="btn" id="exportGpx" title="Download pins, camps and resupply stops as GPX waypoints, and drawn paths as tracks, for GPS apps">Export GPX</button>
+        </div>
+        <p class="hint edit-only" id="pinHint">Click “Add pin”, then click the map. Drag a pin to move it, or click it to edit its icon and notes.</p>
+        <ul class="pin-list" id="pinList"></ul>
+        <h4 class="pins-box-sub" id="pathsHead" hidden>Paths</h4>
+        <ul class="pin-list" id="pathList" hidden></ul>
+        <div class="vol-setting edit-only">
+          <label class="field">Volunteer offers and feed messages are emailed to<input type="email" id="volEmail" placeholder="you@example.com" autocomplete="email"></label>
+          <p class="hint" id="volEmailNote"></p>
+          <p class="hint">To ask for help at a pin or a resupply stop, open it on the map and tick “Ask visitors to volunteer here”.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- The page's scripts, in order. AZT.boot (js/backend.js) loads them once the published data is in;
+     a data/*-data.js file is skipped when the server has that page. -->
+<script>
+  AZT.boot([
+    'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+    'data/azt-trail.js',
+    'data/map-data.js',
+    'data/resupply-data.js',
+    'js/map-store.js',
+    'js/inbox-store.js',
+    'js/volunteer.js',
+    'js/route.js',
+    'js/resupply.js',
+    'js/trip-plan.js',
+    'js/pins.js',
+    'js/paths.js',
+    'js/progress.js',
+    'js/measure.js',
+    'js/map.js',
+    'js/map-saves.js'
+  ]);
+</script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AZT Planner — Itinerary</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="data/site-config.js"></script>
+  <script src="js/backend.js"></script>
+  <script src="js/auth.js"></script>
+</head>
+<body>
+<div class="planner-page">
+  <header class="site-header">
+    <div class="brand"><span class="dot"></span>Arizona Trail Planner</div>
+    <nav>
+      <a href="index.html" class="active">Itinerary</a>
+      <a href="map.html">Map</a>
+      <a href="feed.html">Feed</a>
+      <a href="donate.html">Donate</a>
+      <a href="messages.html">Messages</a>
+    </nav>
+  </header>
+
+  <div class="toolbar">
+    <input id="planTitle" class="plan-title" type="text" aria-label="Plan title">
+
+    <div class="group">
+      <label for="startDate">Start date</label>
+      <input id="startDate" type="date">
+      <button class="btn icon edit-only" id="shiftBack" title="Shift all dates back one day">−1d</button>
+      <button class="btn icon edit-only" id="shiftFwd" title="Shift all dates forward one day">+1d</button>
+    </div>
+
+    <div class="group edit-only">
+      <button class="btn primary" id="addRow" title="Add a day at the end">+ Day</button>
+      <button class="btn" id="addCol" title="Add a column at the end">+ Column</button>
+    </div>
+
+    <div class="group edit-only" id="fmtGroup">
+      <button class="btn icon" id="fmtBold" title="Bold (Ctrl+B)"><b>B</b></button>
+      <button class="btn icon" id="fmtItalic" title="Italic (Ctrl+I)"><i>I</i></button>
+      <button class="btn icon" id="fmtFillApply" title="Apply fill color">Fill<span class="swatch" id="fillSwatch" style="background:#fff3b0"></span></button>
+      <span class="btn icon color-btn" title="Pick fill color">▾<input type="color" id="fmtFill" value="#fff3b0"></span>
+      <button class="btn icon" id="fmtTextApply" title="Apply text color">A<span class="swatch" id="textSwatch" style="background:#b3261e"></span></button>
+      <span class="btn icon color-btn" title="Pick text color">▾<input type="color" id="fmtText" value="#b3261e"></span>
+      <button class="btn icon" id="fmtClear" title="Clear formatting">Clear</button>
+    </div>
+
+    <div class="group edit-only">
+      <button class="btn icon" id="undo" title="Undo (Ctrl+Z)">↶</button>
+      <button class="btn icon" id="redo" title="Redo (Ctrl+Y)">↷</button>
+    </div>
+
+    <div class="group edit-only">
+      <button class="btn on" id="viewTrail" title="Day by day down the trail">Trail</button>
+      <button class="btn" id="viewGrid" title="Spreadsheet: the view for editing">Table</button>
+      <button class="btn" id="viewMonth">Calendar</button>
+    </div>
+
+    <div class="group">
+      <button class="btn edit-only" id="exportJson" title="Download the plan as a JSON file">Export</button>
+      <button class="btn edit-only" id="importJson" title="Load a plan from a JSON file">Import</button>
+      <button class="btn" id="exportCsv" title="Download as CSV for Excel/Sheets">CSV</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </div>
+  </div>
+
+  <div class="summary" id="summary"></div>
+  <div class="vol-bar" id="volBar" hidden></div>
+
+  <main class="view-area" id="viewArea"></main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Volunteer requests from the map. The map's data is read here but never saved from this page. -->
+<!-- The page's scripts, in order. AZT.boot (js/backend.js) loads them once the published data is in;
+     a data/*-data.js file is skipped when the server has that page. -->
+<script>
+  window.AZT_MAP_READONLY = true;   // the map's data is read on this page, never saved from it
+  AZT.boot([
+    'data/itinerary-data.js',
+    'js/topo.js',
+    'js/planner.js',
+    'data/azt-trail.js',
+    'data/map-data.js',
+    'data/resupply-data.js',
+    'js/map-store.js',
+    'js/route.js',
+    'js/resupply.js',
+    'js/pins.js',
+    'js/inbox-store.js',
+    'js/volunteer.js',
+    'js/itinerary-volunteers.js'
+  ]);
+</script>
+</body>
+</html>

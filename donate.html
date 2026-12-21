@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AZT Planner — Donate</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="data/site-config.js"></script>
+  <script src="js/backend.js"></script>
+  <script src="js/auth.js"></script>
+</head>
+<body>
+<div class="feed-page">
+  <header class="site-header">
+    <div class="brand"><span class="dot"></span>Arizona Trail Planner</div>
+    <nav>
+      <a href="index.html">Itinerary</a>
+      <a href="map.html">Map</a>
+      <a href="feed.html">Feed</a>
+      <a href="donate.html" class="active">Donate</a>
+      <a href="messages.html">Messages</a>
+    </nav>
+  </header>
+
+  <main class="feed-area" data-sky>
+    <div class="feed-column donate">
+      <!-- What visitors see -->
+      <h1 class="donate-title" id="donateTitle"></h1>
+      <p class="donate-text" id="donateText"></p>
+      <img class="donate-qr" src="images/venmo-qr.png" width="646" height="873" alt="Venmo QR code for Cameron Cooper, @CooperMFG">
+      <p class="muted donate-hint">Scan the code with your phone’s camera or the Venmo app.</p>
+      <p id="donateLinkRow"><a class="btn primary donate-link" id="donateLink" target="_blank" rel="noopener"></a></p>
+
+      <!-- Cameron's zone: the words above -->
+      <div class="calc donate-edit edit-only">
+        <h3>Edit this page</h3>
+        <label class="field">Heading<input type="text" id="edTitle" maxlength="80"></label>
+        <label class="field">Text<textarea id="edText" rows="6" maxlength="3000" placeholder="Write something for visitors: what donations go toward, a thank-you…"></textarea></label>
+        <label class="field">Venmo username (for the button; leave empty to hide it)<input type="text" id="edVenmo" maxlength="40" spellcheck="false" autocapitalize="off"></label>
+        <p class="muted small">Changes show above as you type and are saved as a draft in this browser. Press <b>Publish…</b> at the top so visitors see them.</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- The page's scripts, in order. AZT.boot (js/backend.js) loads them once the published data is in;
+     a data/*-data.js file is skipped when the server has that page. -->
+<script>
+  AZT.boot([
+    'js/topo.js',
+    'data/donate-data.js',
+    'js/donate.js'
+  ]);
+</script>
+</body>
+</html>
