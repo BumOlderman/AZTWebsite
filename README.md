@@ -28,12 +28,27 @@ The site can run on a hosted backend: a free [Supabase](https://supabase.com) pr
 5. **Project Settings → API Keys** (and **Data API** for the URL): copy the **Project URL** (`https://xxxx.supabase.co`) and the **publishable** key into `"backend"` in `data/site-config.js`. Never use the secret key.
 6. Upload the site. Log in with the 🔒 button, open each of Itinerary, Map, Feed and Donate, and press **Publish now** once on each, so the server has every page. (A page with nothing to publish shows the button greyed out: make any small edit, or leave it; it is then served from its `data/` file.)
 
+**Spam protection** (all checked by the server, in `backend/supabase-setup.sql`; Cameron is never limited)
+- **Rate limits per visitor**, told apart by internet address (stored only as a scrambled code and forgotten after a day):
+  - feed posts and comments together: 6 per 10 minutes, 40 a day
+  - reactions: 40 per 10 minutes, 300 a day
+  - messages and volunteer offers: 3 per 10 minutes, 15 a day
+  - Each also has a ceiling for everyone together (120 posts and comments, 1,500 reactions, 60 messages an hour), in case someone fakes many addresses.
+  - A visitor over a limit is told to wait a few minutes.
+- **No links** in visitors' feed posts, comments or names (http://, www., or a bare name.com). Messages to Cameron may contain links.
+- **Comments and reactions must belong to a real post**, and reactions must be one of the eight on the page.
+- **Bot trap:** the post, comment, message and volunteer forms have a hidden field that people never see. Robots that fill it in are told their post was sent; nothing is sent. (It only catches robots that use the forms, not ones that call the server directly; the rate limits cover those.)
+- **Feed → Visitors' posts** (Cameron's zone, backend on):
+  - **Pause / Turn back on:** while paused, visitors can't post or comment and see a note instead; reactions and private messages still work. It takes effect for everyone at once and stays until turned back on.
+  - **Delete…:** removes every visitor post and comment from the last hour, 24 hours, 7 days, or all of them, for everyone, after a confirmation with the count. Cameron's own posts and comments are kept.
+
 **Limits**
-- Anyone can post to the feed and send messages without an account, so spam is possible. There are size limits and a ceiling on the number of rows, and Cameron can delete; there is no approval step and no rate limit.
-- Reactions are plain counters: nothing stops one person tapping from several browsers.
+- Anyone can post to the feed and send messages without an account. The protections above slow spam down; they don't stop a patient person, and there is no approval step.
+- Reactions are plain counters: a visitor can take back other people's reactions as well as add their own, within the rate limit.
+- People sharing one internet address (a household, a café's Wi-Fi, some phone networks) share one set of limits.
 - A free Supabase project may be paused after a period with no activity; visits to the site count as activity. If it is paused, visitors see the cached or `data/` copy until it is restored from the dashboard.
 - The first load waits for the server, up to 6 seconds on a bad connection, before falling back.
-- Code: `js/backend.js` (all server calls), `js/auth.js` (login, publish, two-device check), `backend/supabase-setup.sql` (tables and rules).
+- Code: `js/backend.js` (all server calls, and the bot trap `AZT.botTrap`), `js/auth.js` (login, publish, two-device check), `backend/supabase-setup.sql` (tables and rules, spam protection in its last section), the Visitors' posts box in `js/feed.js`.
 
 The sections further down were written for the site without a backend. Where they say there is no server, that a visitor's post stays on their device, or that messages travel by email, that describes the site with the backend off.
 

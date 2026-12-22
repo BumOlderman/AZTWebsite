@@ -62,6 +62,8 @@
   const OWNER = AZT.auth?.owner || 'The hiker';
   const IMG_DIR = 'images/feed/';
   const MAX_TEXT = 500;
+  const HONEYPOT = AZT.botTrap?.html || '';
+  const isBot = (form) => !!AZT.botTrap?.caught(form);
   const r1 = (n) => (Math.round(n * 10) / 10).toFixed(1);
   const uid = () => Math.random().toString(36).slice(2, 10);
   const when = (t) => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -223,7 +225,26 @@
         <button class="btn" id="feedDownload"></button>
         <p class="muted">${LIVE ? 'Not on the server yet (there was no connection). They are sent when you publish the feed, or now with this button.' : 'Put the downloaded files in the site’s <code>images/feed</code> folder and upload them with the site.'}</p>
       </div>
-      <p class="muted small">GPS check-ins from the Map page’s Progress tab show up here by themselves.</p>`;
+      <p class="muted small">GPS check-ins from the Map page’s Progress tab show up here by themselves.</p>
+      ${LIVE ? `<div class="feed-mod">
+        <h4>Visitors’ posts</h4>
+        <div class="field-row">
+          <span class="grow" id="modState">Checking…</span>
+          <button class="btn" type="button" id="modPause" disabled>Pause</button>
+        </div>
+        <div class="field-row">
+          <select id="modSince" aria-label="Which visitor posts to delete">
+            <option value="1">From the last hour</option>
+            <option value="24">From the last 24 hours</option>
+            <option value="168">From the last 7 days</option>
+            <option value="all">All of them</option>
+          </select>
+          <button class="btn danger" type="button" id="modClean">Delete…</button>
+        </div>
+        <p class="calc-result" id="modMsg" role="status"></p>
+        <p class="muted small">Pausing stops visitors posting and commenting, at once, until you turn it back on. Reactions and private messages still work. Delete removes visitors’ posts and comments (not yours) for everyone, for good.</p>
+      </div>` : ''}`;
+    if (LIVE) moderationControls();
     const msg = (t, warn) => { $('feedMsg').innerHTML = warn ? `<span class="warn">${esc(t)}</span>` : esc(t); };
     let photo = null;
     $('feedPhoto').addEventListener('change', (e) => {
@@ -264,6 +285,51 @@
       }, i * 400));   // spaced out: browsers drop downloads fired all at once
     });
   }
+  // ---------- Cameron: pause visitors, delete visitor posts in bulk (backend only) ----------
+  let modLoaded = false;   // the pause switch's state has come from the server
+  function refreshModeration() {
+    if (!EDIT || !$('modState')) return;
+    $('modState').innerHTML = !modLoaded ? 'Can’t reach the server.'
+      : remote.paused ? '<b class="warn">Paused:</b> visitors can’t post or comment.' : 'Visitors can post and comment.';
+    $('modPause').disabled = !modLoaded;
+    $('modPause').textContent = remote.paused ? 'Turn back on' : 'Pause';
+    $('modPause').classList.toggle('primary', remote.paused);
+  }
+  /** Visitor posts and comments now on the page, made at or after `since` (ms; 0 = all). */
+  function visitorCounts(since) {
+    const posts = remote.posts.filter((p) => p.time >= since).length;
+    const comments = Object.values(remote.comments).flat().filter((c) => !c.owner && c.time >= since).length;
+    return { posts, comments };
+  }
+  function moderationControls() {
+    const say = (t, warn) => { $('modMsg').innerHTML = warn ? `<span class="warn">${esc(t)}</span>` : esc(t); };
+    $('modPause').addEventListener('click', async () => {
+      const want = !remote.paused;
+      $('modPause').disabled = true; say(want ? 'Pausing…' : 'Turning back on…');
+      try {
+        remote.paused = await BE.feed.setPaused(want);
+        say(remote.paused ? 'Paused. Visitors see a note instead of the Post box.' : 'Visitors can post and comment again.');
+      } catch (ex) { say(`Not changed: ${ex.message}`, true); }
+      refreshModeration();
+    });
+    $('modClean').addEventListener('click', async () => {
+      const v = $('modSince').value;
+      const since = v === 'all' ? 0 : Date.now() - Number(v) * 3600e3;
+      const n = visitorCounts(since);
+      const what = `${n.posts} visitor post${n.posts === 1 ? '' : 's'} and ${n.comments} comment${n.comments === 1 ? '' : 's'}`;
+      const range = $('modSince').selectedOptions[0].textContent.toLowerCase();   // "from the last hour"…
+      if (!n.posts && !n.comments) { say(`No visitor posts or comments ${v === 'all' ? 'on the feed' : range}.`); return; }
+      if (!confirm(`Delete ${what} ${v === 'all' ? '(all of them)' : range} for everyone?\n\nYour own posts and comments are kept. This can’t be undone.`)) return;
+      $('modClean').disabled = true; say('Deleting…');
+      try {
+        const got = await BE.feed.removeVisitorsSince(since ? new Date(since).toISOString() : null);
+        say(`Deleted ${got.posts} post${got.posts === 1 ? '' : 's'} and ${got.comments} comment${got.comments === 1 ? '' : 's'}.`);
+        await loadRemote();
+      } catch (ex) { say(`Not deleted: ${ex.message}`, true); }
+      $('modClean').disabled = false;
+    });
+  }
+
   async function refreshPhotoButton() {
     if (!EDIT) return;
     const n = (await unpublishedPhotos()).length;
@@ -274,7 +340,9 @@
   // ---------- Compose: visitors ----------
   function visitorCompose(box) {
     box.innerHTML = `
+      <p class="feed-paused" id="feedPaused" hidden>Posting and comments are paused for now. Please check back later. You can still send ${esc(OWNER)} a private note on <a href="messages.html">Messages</a>.</p>
       <form id="feedForm">
+        ${HONEYPOT}
         <textarea name="text" rows="3" maxlength="${MAX_TEXT}" placeholder="Write a public post: cheer ${esc(OWNER)} on, share a tip…" required></textarea>
         <div class="field-row">
           <input type="text" name="from" class="grow" maxlength="60" autocomplete="name" placeholder="Your name (optional)" aria-label="Your name (optional)" value="${esc(localStorage.getItem(NAME) || '')}">
@@ -290,6 +358,7 @@
       const text = form.elements.text.value.trim();
       if (!text) { $('feedMsg').innerHTML = '<span class="warn">Write something first.</span>'; return; }
       const from = form.elements.from.value.trim();
+      if (isBot(form)) { form.elements.text.value = ''; $('feedMsg').textContent = 'Posted.'; return; }   // the bot trap: looks sent, isn't
       localStorage.setItem(NAME, from);
       if (LIVE) {
         const btn = form.querySelector('button[type="submit"]');
@@ -330,19 +399,28 @@
   }
   const saveLocal = () => localStorage.setItem(LOCAL, JSON.stringify(local));
   // Backend: what is on the server (visitors' posts, comments, reaction counts). Not part of the draft.
-  const remote = { posts: [], comments: {}, reactions: {} };
+  const remote = { posts: [], comments: {}, reactions: {}, paused: false };   // paused: Cameron has paused visitors' posts and comments
   const remotePost = (r) => ({ id: `v-${r.id}`, rid: r.id, remote: true, kind: 'msg', time: Date.parse(r.created_at) || Date.now(), from: r.author || '', text: r.body || '' });
   const remoteComment = (r) => ({ id: `v-${r.id}`, rid: r.id, remote: true, time: Date.parse(r.created_at) || Date.now(), from: r.author || '', text: r.body || '', owner: !!r.owner });
   async function loadRemote() {
     if (!LIVE) return;
     let got;
-    try { got = await BE.feed.load(); } catch { return; }   // no connection: the published feed still shows
+    try { got = await BE.feed.load(); } catch { refreshModeration(); return; }   // no connection: the published feed still shows
+    modLoaded = true;
     remote.posts = got.items.filter((r) => r.kind === 'post').map(remotePost);
     remote.comments = {};
     got.items.filter((r) => r.kind === 'comment').forEach((r) => { (remote.comments[r.post_id] || (remote.comments[r.post_id] = [])).push(remoteComment(r)); });
     remote.reactions = {};
     got.reactions.forEach((r) => { (remote.reactions[r.post_id] || (remote.reactions[r.post_id] = {}))[r.emoji] = Number(r.count) || 0; });
+    remote.paused = got.paused;
+    showPaused();
     render();
+  }
+  /** Visitors: hide the Post box while Cameron has paused posting (comment boxes follow on the next render). */
+  function showPaused() {
+    if (EDIT) { refreshModeration(); return; }
+    if ($('feedForm')) $('feedForm').hidden = remote.paused;
+    if ($('feedPaused')) $('feedPaused').hidden = !remote.paused;
   }
   const allPosts = () => [...posts, ...remote.posts, ...local.posts.map((x) => ({ ...x, local: true })), ...checkinPosts()];
   const commentsOf = (pid) => [...(comments[pid] || []), ...(remote.comments[pid] || []), ...(local.comments[pid] || []).map((c) => ({ ...c, local: true }))]
@@ -402,14 +480,14 @@
         <ul>${list.map((c) => `<li data-c="${esc(c.id)}"><b>${esc(c.owner ? OWNER : (c.from || 'Anonymous'))}</b>${c.owner ? '<span class="feed-owner">🥾</span>' : ''}
           <span class="muted">${esc(when(c.time))}${c.local ? ' · only on this device' : ''}</span>${EDIT || c.local ? '<button class="menu-btn" type="button" data-a="del-comment" title="Delete this comment">✕</button>' : ''}
           <div class="feed-text">${esc(c.text)}</div></li>`).join('')}</ul>
-        <form class="feed-cform">
-          ${EDIT ? '' : `<input type="text" name="from" maxlength="60" placeholder="Your name (optional)" autocomplete="name" value="${esc(localStorage.getItem(NAME) || '')}">`}
+        ${remote.paused && !EDIT ? '<p class="feed-paused small">Comments are paused for now.</p>' : `<form class="feed-cform">
+          ${EDIT ? '' : `${HONEYPOT}<input type="text" name="from" maxlength="60" placeholder="Your name (optional)" autocomplete="name" value="${esc(localStorage.getItem(NAME) || '')}">`}
           <textarea name="text" rows="2" maxlength="${MAX_COMMENT}" placeholder="Add a comment…" required></textarea>
           <div class="field-row">
             <button class="btn primary" type="submit">Comment</button>
           </div>
           <p class="calc-result" role="status"></p>
-        </form>
+        </form>`}
       </div>` : ''}`;
     return el;
   }
@@ -427,6 +505,7 @@
     const from = EDIT ? '' : (form.elements.from?.value.trim() || '');
     if (!post) return;
     if (!text) { status.innerHTML = '<span class="warn">Write a comment first.</span>'; return; }
+    if (isBot(form)) { form.elements.text.value = ''; return; }   // the bot trap: looks sent, isn't
     if (!EDIT) localStorage.setItem(NAME, from);
     if (LIVE) {
       const btn = form.querySelector('button[type="submit"]');

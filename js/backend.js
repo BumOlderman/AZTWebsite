@@ -146,6 +146,14 @@ window.AZT = window.AZT || {};
   }
 
   AZT.boot = boot;
+
+  /** The bot trap: a field people never see (moved off screen, skipped by Tab and screen readers),
+   *  which form-filling robots fill in. A form with it filled is made to look sent, and isn't. */
+  AZT.botTrap = {
+    html: '<div class="hp-field" aria-hidden="true"><label>Leave this empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>',
+    caught: (form) => !!(form?.elements?.website && form.elements.website.value.trim())
+  };
+
   AZT.backend = {
     on, ready, published,
     get fresh() { return state.fresh; },
@@ -191,11 +199,35 @@ window.AZT = window.AZT || {};
     // ----- feed (public: visitors' posts, comments, reactions) -----
     feed: {
       async load() {
-        const [items, reacts] = await Promise.all([
+        const [items, reacts, settings] = await Promise.all([
           call('/rest/v1/feed_items?select=id,created_at,kind,post_id,author,body,owner&order=created_at.asc&limit=5000'),
-          call('/rest/v1/feed_reactions?select=post_id,emoji,count&count=gt.0&limit=5000')
+          call('/rest/v1/feed_reactions?select=post_id,emoji,count&count=gt.0&limit=5000'),
+          // the pause switch; a database set up before it existed has no such table: then "not paused"
+          call('/rest/v1/feed_settings?select=paused&id=eq.1').catch(() => null)
         ]);
-        return { items: items || [], reactions: reacts || [] };
+        return { items: items || [], reactions: reacts || [], paused: !!settings?.[0]?.paused };
+      },
+      /** Owner: pause (true) or allow (false) visitors' posts and comments. */
+      async setPaused(paused) {
+        const rows = await call('/rest/v1/feed_settings?id=eq.1&select=paused', {
+          method: 'PATCH', auth: true, body: { paused: !!paused, updated_at: new Date().toISOString() },
+          headers: { Prefer: 'return=representation' }
+        });
+        if (!rows?.length) throw fail('The server has no pause switch yet: run the updated backend/supabase-setup.sql in Supabase first.', 0);
+        return !!rows[0].paused;
+      },
+      /** Owner: delete every visitor post and comment made since `sinceIso` (null = all of them),
+       *  and the reactions on the deleted posts. Returns { posts, comments }: how many went. */
+      async removeVisitorsSince(sinceIso) {
+        const rows = await call(`/rest/v1/feed_items?owner=is.false${sinceIso ? `&created_at=gte.${q(sinceIso)}` : ''}&select=id,kind`, {
+          method: 'DELETE', auth: true, headers: { Prefer: 'return=representation' }
+        }) || [];
+        const postIds = rows.filter((r) => r.kind === 'post').map((r) => `v-${r.id}`);
+        for (let i = 0; i < postIds.length; i += 80) {   // in batches, to keep each address short
+          const list = postIds.slice(i, i + 80).map((id) => `"${id}"`).join(',');
+          try { await call(`/rest/v1/feed_reactions?post_id=in.(${q(list)})`, { method: 'DELETE', auth: true }); } catch { /* leftover counts on a deleted post are never shown */ }
+        }
+        return { posts: postIds.length, comments: rows.length - postIds.length };
       },
       /** item: { kind: 'post' | 'comment', post_id?, author, body }. Returns the stored row. */
       async add(item) {

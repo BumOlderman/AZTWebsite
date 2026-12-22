@@ -97,6 +97,7 @@ AZT.volunteer = (() => {
       <div><b>🙋 Volunteer wanted</b>${h.need ? `<div class="vol-need">${esc(h.need)}</div>` : ''}</div>
       <button class="btn primary" data-a="open">I can help</button>
       <form class="vol-form" hidden>
+        ${AZT.botTrap?.html || ''}
         <label class="field">Your name<input type="text" name="name" maxlength="80" autocomplete="name" required></label>
         <label class="field">How to reach you (phone or email)<input type="text" name="contact" maxlength="120" required></label>
         <label class="field">Message<textarea name="msg" rows="3" maxlength="1000" placeholder="What you can offer, and when"></textarea></label>
@@ -144,6 +145,11 @@ AZT.volunteer = (() => {
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const m = message();
+      if (m && AZT.inbox?.live && AZT.botTrap?.caught(form)) {   // the bot trap: looks sent, isn't
+        status.textContent = `Sent. Thank you! ${owner()} will get in touch.`;
+        form.querySelector('[data-a="send"]').hidden = true;
+        return;
+      }
       if (m && AZT.inbox?.live) {
         // backend: the offer goes straight to Cameron's inbox
         const btn = form.querySelector('[data-a="send"]');

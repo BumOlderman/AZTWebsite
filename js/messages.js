@@ -36,6 +36,7 @@
       <h1 class="msg-title">Message ${esc(OWNER)}</h1>
       <p class="muted">A private note: only ${esc(OWNER)} reads it. For something everyone can see, use the <a href="feed.html">Feed</a>.</p>
       <form id="msgForm">
+        ${AZT.botTrap?.html || ''}
         <label class="field">Your name<input type="text" name="from" maxlength="80" autocomplete="name" required></label>
         <label class="field">How to reach you, if you’d like a reply (phone or email)<input type="text" name="contact" maxlength="120"></label>
         <label class="field">Message<textarea name="text" rows="6" maxlength="${MAX_TEXT}" required></textarea></label>
@@ -80,6 +81,7 @@
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const m = build();
+      if (m && inbox.live && AZT.botTrap?.caught(form)) { form.elements.text.value = ''; status(`Sent. ${esc(OWNER)} will see it in the inbox.`); return; }   // the bot trap: looks sent, isn't
       if (m && inbox.live) {
         const btn = form.querySelector('button[type="submit"]');
         btn.disabled = true; status('Sending…');

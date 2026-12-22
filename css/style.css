@@ -40,8 +40,26 @@ button, input, select { font: inherit; color: inherit; }
   gap: 8px;
 }
 .site-header .brand .dot {
+  flex: none;
   width: 10px; height: 10px; border-radius: 50%;
   background: var(--accent);
+}
+.site-header .brand-text { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+.site-header .brand-name { font-size: 15px; white-space: nowrap; }
+.site-header .brand-tag {
+  font-size: 12px; font-weight: 400; letter-spacing: 0; color: #c9d8f0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.site-header .bn-short { display: none; }
+/* Middle widths: the description gives way to the page links */
+@media (max-width: 1100px) {
+  .site-header .brand-tag { display: none; }
+}
+/* Tablet widths: "AZT" for "Arizona Trail", and no view-only tag, so the zone button still fits */
+@media (max-width: 1000px) {
+  .site-header { gap: 14px; }
+  .site-header .bn-long, .site-header .view-tag { display: none; }
+  .site-header .bn-short { display: inline; }
 }
 .site-header nav { display: flex; gap: 4px; }
 .site-header nav a {
@@ -82,6 +100,7 @@ html:not(.is-admin) .plan-title { pointer-events: none; }
 .view-tag {
   font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
   color: #d9d1c5; border: 1px solid rgba(255,255,255,0.25); border-radius: 10px; padding: 2px 8px;
+  white-space: nowrap;
 }
 .zone-bar {
   display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
@@ -695,6 +714,18 @@ a.btn { text-decoration: none; display: inline-block; color: var(--ink); }
 .feed-cform p { margin: 0; }
 #feedForm input[type="text"] { min-width: 0; font: inherit; font-size: 13px; padding: 7px 9px; border: 1px solid var(--line-strong); border-radius: 6px; }
 .feed-cform button[hidden] { display: none; }
+/* The bot trap (AZT.botTrap in js/backend.js): off screen, so people never see it */
+.hp-field { position: absolute !important; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
+#feedForm[hidden] { display: none; }
+.feed-paused { margin: 0; padding: 12px 14px; border: 1px dashed var(--line-strong); color: var(--muted); }
+.feed-paused[hidden] { display: none; }
+.feed-paused.small { padding: 8px 10px; }
+/* Cameron: pause visitors / delete visitor posts (js/feed.js, "Cameron: pause visitors…") */
+.feed-mod { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.feed-mod h4 { margin: 0; }
+.feed-mod .field-row { align-items: center; flex-wrap: wrap; }
+.feed-mod .warn { color: var(--accent); }
+.feed-mod select { flex: 1; min-width: 0; }
 #msgForm select { width: 100%; box-sizing: border-box; }
 #msgForm select[hidden] { display: none; }
 
@@ -814,6 +845,7 @@ a.btn { text-decoration: none; display: inline-block; color: var(--ink); }
   /* Header: fits on one line (the dot stays, the site name goes) */
   .site-header { gap: 8px; padding: 0 10px; }
   .site-header .brand { font-size: 0; gap: 0; }
+  .site-header .brand-text { display: none; }
   .site-header nav a { padding: 10px 5px; font-size: 13px; }
   .site-header nav { gap: 0; }
   .nav-badge { margin-left: 3px; }
