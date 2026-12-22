@@ -15,6 +15,8 @@
  *   feed_items      visitors' public posts and everyone's comments. Anyone reads and adds,
  *                   only the owner deletes.
  *   feed_reactions  emoji counts, changed through the react() function.
+ *   visitors, visit_days  the visitor counter (backend/visitor-counter.sql), reached only
+ *                   through log_visit() and, for the owner, visit_stats(). See js/visits.js.
  *   storage "feed"  feed photos. Anyone views, only the owner uploads.
  *
  * Loading: pages start their scripts through AZT.boot([...]) at the end of <body>. It waits
@@ -239,6 +241,16 @@ window.AZT = window.AZT || {};
       remove: (id) => call(`/rest/v1/feed_items?id=eq.${q(id)}`, { method: 'DELETE', auth: true }),
       /** Add (+1) or take back (-1) a reaction. Returns the new count. */
       react: (postId, emoji, delta) => call('/rest/v1/rpc/react', { method: 'POST', body: { p_post: postId, p_emoji: emoji, p_delta: delta } })
+    },
+
+    // ----- visitor counter (js/visits.js) -----
+    visits: {
+      /** Record a visit (visitor null = record nothing). Returns the number of visitors so far. */
+      log: (visitor, page, device, referrer) => call('/rest/v1/rpc/log_visit', {
+        method: 'POST', auth: 'if', timeout: 8000, body: { p_visitor: visitor, p_page: page, p_device: device, p_referrer: referrer }
+      }),
+      /** Owner: the figures for the statistics box. */
+      stats: () => call('/rest/v1/rpc/visit_stats', { method: 'POST', auth: true, body: {} })
     },
 
     // ----- feed photos -----

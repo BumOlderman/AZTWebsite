@@ -42,6 +42,22 @@ The site can run on a hosted backend: a free [Supabase](https://supabase.com) pr
   - **Pause / Turn back on:** while paused, visitors can't post or comment and see a note instead; reactions and private messages still work. It takes effect for everyone at once and stays until turned back on.
   - **Delete…:** removes every visitor post and comment from the last hour, 24 hours, 7 days, or all of them, for everyone, after a confirmation with the count. Cameron's own posts and comments are kept.
 
+**Visitor counter** (backend on only; set up by `backend/visitor-counter.sql`)
+- **On the Itinerary page:** one line under the trip's totals, "1,234 visitors so far". It appears once the first visitor has been counted.
+- **In Cameron's zone → Visitor statistics** (any page, only with Cameron's login; the server refuses anyone else):
+  - visitors in all, and how many came back on another day
+  - today, the last 7 days and the last 30 days: visitors, how many of them were new, and page visits
+  - a bar for each of the last 30 days (point at one for its figures)
+  - each page's visitors and page visits, for 30 days and in all
+  - phone or computer, and the sites visitors came from
+- **What is counted:** a "visitor" is one browser, told apart by a random code the browser makes up and keeps. No name and no internet address is stored. The same person on a phone and a computer counts as two; someone who clears their browser's data counts again. A "page visit" is a page opened in a browser tab; reloading does not add one.
+- **Not counted:** Cameron while logged in, automated browsers, and browsers that block the site's storage.
+- **Where they came from** is only the other site's name (e.g. `facebook.com`), noted on the first visit. Typed addresses, bookmarks, and links tapped in text messages or most apps leave nothing.
+- **Days** are in Arizona time. Page visits are kept for 400 days; the visitor total is kept for good.
+- **It can be inflated** by someone who sets out to: the server only caps new visitors at 1,000 an hour. Treat the number as a friendly estimate.
+- **Setting it up:** paste `backend/visitor-counter.sql` into Supabase's **SQL Editor** and press **Run** (safe to run again). Until then the site works as before, with no counter, and the statistics box says the file needs running. Then paste the file's contents at the end of the newest `backend/supabase-setup.sql`, so one file still sets up everything.
+- Code: `js/visits.js`, the counter's line in `renderTrail` (`js/planner.js`), the button in `js/auth.js`.
+
 **Limits**
 - Anyone can post to the feed and send messages without an account. The protections above slow spam down; they don't stop a patient person, and there is no approval step.
 - Reactions are plain counters: a visitor can take back other people's reactions as well as add their own, within the rate limit.

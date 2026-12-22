@@ -343,6 +343,11 @@ window.AZT = window.AZT || {};
         <p class="muted small">Then move <code>${p.file}</code> into the website’s <code>data</code> folder, replacing the old file, and upload the site.</p>
         <button class="btn" data-a="discard" ${unpublished ? '' : 'disabled'}>Discard my unpublished changes</button>
       </div>` : ''}
+      ${LIVE ? `<div class="modal-section">
+        <h3>Visitors</h3>
+        <p class="muted small">${AZT.visits?.count ? `${AZT.visits.count.toLocaleString()} so far. ` : ''}How many people have opened the site, day by day and page by page. Only you can see this.</p>
+        <button class="btn" data-a="stats">Visitor statistics</button>
+      </div>` : ''}
       ${TEST ? '' : `<div class="modal-section modal-row">
         <button class="btn" data-a="password">Change password</button>
         <button class="btn" data-a="logout">Log out</button>
@@ -352,6 +357,7 @@ window.AZT = window.AZT || {};
       const el = ev.target.closest('[data-a]');
       const a = el?.dataset.a;
       if (a === 'config') downloadConfig();
+      if (a === 'stats') { AZT.visits?.openStats(m, openModal, closeModal); return; }   // js/visits.js; Back builds the zone's box again
       if (a === 'publish') { publishPage(); if (!LIVE) setTimeout(() => { closeModal(); refreshBar(); }, 300); }
       if (a === 'publish-live') {
         const err = m.querySelector('[data-r="err"]'), st = m.querySelector('[data-r="state"]');

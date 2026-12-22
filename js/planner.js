@@ -481,9 +481,11 @@
         ${stat('t-climb', 'Total climb', '', 'ft')}
         ${stat('t-high', 'High point', '', 'ft')}
       </dl>
+      <p class="t-visits" data-visit-count hidden></p>
       <div class="t-asks" hidden></div>
       <figure class="t-profile" hidden></figure>`;
     root.append(hero);
+    AZT.visits?.show();   // the visitor counter (js/visits.js) fills in its line
 
     // ----- the bar that stays at the top: where you are on the trail -----
     const today = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
